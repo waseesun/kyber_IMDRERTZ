@@ -8,6 +8,7 @@
 #include "ntt.h"
 #include "symmetric.h"
 #include "randombytes.h"
+#include "masked-polyvec.h"
 
 /*************************************************
 * Name:        pack_pk
@@ -325,6 +326,72 @@ void indcpa_dec(uint8_t m[KYBER_INDCPA_MSGBYTES],
   polyvec_basemul_acc_montgomery(&mp, &skpv, &b);
   poly_invntt_tomont(&mp);
 
+  poly_sub(&mp, &v, &mp);
+  poly_reduce(&mp);
+
+  poly_tomsg(m, &mp);
+}
+
+/*************************************************
+* Name:        indcpa_dec_masked
+*
+* Description: Two-share arithmetic-masked prototype
+*              of the CPA-secure decryption function.
+*
+* The secret key is already in the NTT domain when
+* unpacked, so its shares are created directly in
+* that domain.
+*
+* Shares are recombined after inverse NTT and before
+* the existing message-recovery operations.
+**************************************************/
+void indcpa_dec_masked(uint8_t m[KYBER_INDCPA_MSGBYTES],
+                       const uint8_t c[KYBER_INDCPA_BYTES],
+                       const uint8_t sk[KYBER_INDCPA_SECRETKEYBYTES])
+{
+  unsigned int i;
+
+  polyvec b, skpv;
+  poly v, mp;
+
+  masked_polyvec masked_skpv;
+  masked_poly masked_mp;
+
+  /* 1. Unpack ciphertext and NTT-domain secret key. */
+  unpack_ciphertext(&b, &v, c);
+  unpack_sk(&skpv, sk);
+
+  /* 2. Create two shares of each NTT-domain secret polynomial. */
+  for(i = 0; i < KYBER_K; i++) {
+    masked_poly_from_poly(&masked_skpv.vec[i], &skpv.vec[i]);
+  }
+
+  /* 3. Transform the public ciphertext vector into NTT domain. */
+  polyvec_ntt(&b);
+
+  /* 4. Share-wise public-by-secret base multiplication and accumulation. */
+  masked_polyvec_basemul_acc_montgomery(
+      &masked_mp,
+      &b,
+      &masked_skpv
+  );
+
+  /* 5. Inverse NTT independently on both shares. */
+  masked_poly_invntt_tomont(&masked_mp);
+
+  /* 6. Reduce each share independently before recombination. */
+  masked_poly_reduce(&masked_mp);
+
+  /* 7. Recombine at the documented prototype boundary. */
+  poly_add(
+      &mp,
+      &masked_mp.share[0],
+      &masked_mp.share[1]
+  );
+
+  poly_reduce(&mp);
+
+  /* 8. Existing message-recovery operations. */
   poly_sub(&mp, &v, &mp);
   poly_reduce(&mp);
 

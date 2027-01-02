@@ -24,4 +24,16 @@ void indcpa_dec(uint8_t m[KYBER_INDCPA_MSGBYTES],
                 const uint8_t c[KYBER_INDCPA_BYTES],
                 const uint8_t sk[KYBER_INDCPA_SECRETKEYBYTES]);
 
+/*
+ * Separate two-share arithmetic-masked decryption prototype.
+ *
+ * The original indcpa_dec() remains unchanged.
+ * Shares are recombined at the documented prototype
+ * boundary before message recovery.
+ */
+#define indcpa_dec_masked KYBER_NAMESPACE(indcpa_dec_masked)
+void indcpa_dec_masked(uint8_t m[KYBER_INDCPA_MSGBYTES],
+                       const uint8_t c[KYBER_INDCPA_BYTES],
+                       const uint8_t sk[KYBER_INDCPA_SECRETKEYBYTES]);
+
 #endif
