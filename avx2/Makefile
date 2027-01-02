@@ -7,11 +7,13 @@ NISTFLAGS += -Wno-unused-result -mavx2 -mbmi2 -mpopcnt \
 RM = /bin/rm
 
 SOURCES = kem.c indcpa.c polyvec.c poly.c fq.S shuffle.S ntt.S invntt.S \
-  basemul.S consts.c rejsample.c cbd.c verify.c
+  basemul.S consts.c rejsample.c cbd.c verify.c \
+  masked.c masked-poly.c masked-polyvec.c
 SOURCESKECCAK   = $(SOURCES) fips202.c fips202x4.c symmetric-shake.c \
   keccak4x/KeccakP-1600-times4-SIMD256.o
 HEADERS = params.h align.h kem.h indcpa.h polyvec.h poly.h reduce.h fq.inc shuffle.inc \
-  ntt.h consts.h rejsample.h cbd.h verify.h symmetric.h randombytes.h
+  ntt.h consts.h rejsample.h cbd.h verify.h symmetric.h randombytes.h \
+  masked.h masked-poly.h masked-polyvec.h
 HEADERSKECCAK   = $(HEADERS) fips202.h fips202x4.h
 
 .PHONY: all shared clean
